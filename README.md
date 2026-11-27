@@ -1,143 +1,64 @@
-# Sample GenLayer project
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/license/mit/)
-[![Discord](https://img.shields.io/badge/Discord-Join%20us-5865F2?logo=discord&logoColor=white)](https://discord.gg/8Jm4v89VAu)
-[![Telegram](https://img.shields.io/badge/Telegram--T.svg?style=social&logo=telegram)](https://t.me/genlayer)
-[![Twitter](https://img.shields.io/twitter/url/https/twitter.com/yeagerai.svg?style=social&label=Follow%20%40GenLayer)](https://x.com/GenLayer)
-[![GitHub star chart](https://img.shields.io/github/stars/yeagerai/genlayer-project-boilerplate?style=social)](https://star-history.com/#yeagerai/genlayer-js)
+# OpenCouncil
 
-## About
-This project includes the boilerplate code for a GenLayer use case implementation, specifically a football bets game.
+OpenCouncil is a community-governance application built with GenLayer Intelligent Contracts. Members submit proposals, the contract assesses them against the governance rules in effect when they were submitted, and eligible proposals proceed to on-chain voting.
 
-## What's included
-- An example intelligent contract (Football Bets) with web access and LLM integration
-- **Direct mode tests** — fast, in-memory unit tests with web/LLM mocking (~ms per test)
-- **Integration tests** — full end-to-end tests against GenLayer Studio
-- **Contract linting** — static analysis to catch common contract issues before deployment
-- **CI pipeline** — GitHub Actions workflow for linting and direct tests
-- A production-ready Next.js 15 frontend with TypeScript, TanStack Query, and Radix UI
-- Configuration file template and deployment scripts
+## Features
+
+- Submit proposals with a title, description, and rationale.
+- Assess proposals against a versioned snapshot of council rules.
+- Vote yes or no on eligible proposals.
+- Finalize proposals after the voting deadline.
+- Apply each proposal's saved quorum and approval threshold, even if council settings change later.
+- View proposal status, assessments, voting totals, and council settings.
+
+## Repository structure
+
+```text
+contracts/       GenLayer Intelligent Contracts
+frontend/        Next.js application
+deploy/          GenLayer deployment script
+```
 
 ## Requirements
-- Python >= 3.12
-- [GenLayer CLI](https://github.com/genlayerlabs/genlayer-cli) globally installed: `npm install -g genlayer`
-- GenLayer Studio (for integration tests and deployment): Install from [Docs](https://docs.genlayer.com/developers/intelligent-contracts/tooling-setup#using-the-genlayer-studio) or use the hosted [GenLayer Studio](https://studio.genlayer.com/)
 
-## Project Structure
+- Python 3.12 or newer
+- Node.js and npm
+- GenLayer CLI
+- GenLayer Studio or a supported GenLayer network
 
-```
-contracts/              # Python intelligent contracts
-tests/
-  direct/               # Fast in-memory tests (no Studio required)
-    test_create_bet.py   # Bet creation logic
-    test_resolve_bet.py  # Bet resolution with web/LLM mocks
-    test_views.py        # Read-only view methods
-  integration/           # Full tests against GenLayer Studio
-    test_football_bets.py
-    fixtures.py          # Expected state fixtures
-frontend/               # Next.js 15 app (TypeScript, TanStack Query, Radix UI)
-deploy/                 # TypeScript deployment scripts
-gltest.config.yaml      # Test runner network configuration
-pyproject.toml          # Python/pytest configuration
-.github/workflows/      # CI pipeline
-```
+## Configure and run the frontend
 
-## Quick Start
+1. Copy `frontend/.env.example` to `frontend/.env.local` if the example file exists.
+2. Set `NEXT_PUBLIC_CONTRACT_ADDRESS` to the deployed OpenCouncil contract address.
+3. Install dependencies and start the app:
 
-### 1. Set up Python environment
-
-```shell
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-```
-
-### 2. Lint your contracts
-
-Run the GenVM linter to catch issues before deployment:
-
-```shell
-genvm-lint check contracts/football_bets.py
-```
-
-The linter catches:
-- Forbidden imports and non-deterministic calls
-- Invalid storage types (must use `TreeMap`, `DynArray`, `u256`, etc.)
-- Missing decorators and return type annotations
-- Non-deterministic operations outside equivalence principle blocks
-- And [20+ other rules](https://github.com/genlayerlabs/genvm-linter)
-
-### 3. Run direct mode tests
-
-Direct mode tests run contracts in-memory without needing GenLayer Studio. They use mocks for web requests and LLM calls, giving you fast feedback (~milliseconds per test):
-
-```shell
-pytest tests/direct/ -v
-```
-
-Direct mode features used in these tests:
-- `direct_deploy("contracts/file.py")` — deploy contract in memory
-- `direct_vm.sender = address` — set transaction sender
-- `direct_vm.mock_web(pattern, response)` — mock HTTP/render calls
-- `direct_vm.mock_llm(pattern, response)` — mock LLM responses
-- `direct_vm.expect_revert("message")` — assert expected failures
-- `direct_vm.clear_mocks()` — reset mocks between calls
-
-### 4. Deploy the contract
-
-1. Choose your network: `genlayer network`
-2. Deploy: `genlayer deploy` (runs the script in `/deploy/deployScript.ts`)
-
-### 5. Run integration tests
-
-Integration tests deploy the contract to GenLayer Studio and test with real consensus:
-
-```shell
-gltest tests/integration/ -v -s
-```
-
-These require GenLayer Studio running (local or hosted).
-
-### 6. Set up the frontend
-
-1. Copy `frontend/.env.example` to `frontend/.env`
-2. Add your deployed contract address as `NEXT_PUBLIC_CONTRACT_ADDRESS`
-3. Run:
-
-```shell
+```bash
 cd frontend
 npm install
 npm run dev
 ```
 
-The app will be available at http://localhost:3000/.
+The frontend is available at http://localhost:3000.
 
-## How the Football Bets Contract Works
+## Deploy the contract
 
-1. **Creating Bets**: Users bet on a football match by providing the game date, teams, and predicted winner.
-2. **Resolving Bets**: After the match, the contract fetches results from BBC Sport, uses an LLM to extract the score, and validates via the equivalence principle.
-3. **Points**: Correct predictions earn points. Users can query their points or the leaderboard.
+The deployment script at `deploy/deployScript.ts` deploys `contracts/opencouncil.py` and passes the four constructor arguments.
 
-## Testing Strategy
+Optional environment variables:
 
-| Test Type | Command | Speed | Requires Studio |
-|-----------|---------|-------|-----------------|
-| **Lint** | `genvm-lint check contracts/*.py` | ~250ms | No |
-| **Direct** | `pytest tests/direct/ -v` | ~ms/test | No |
-| **Integration** | `gltest tests/integration/ -v -s` | ~min/test | Yes |
+| Variable | Default | Meaning |
+|---|---:|---|
+| `OPENCOUNCIL_INITIAL_RULES` | A baseline governance rule | Initial council rules |
+| `OPENCOUNCIL_QUORUM` | `1` | Minimum number of votes |
+| `OPENCOUNCIL_APPROVAL_THRESHOLD` | `50` | Required yes-vote percentage |
+| `OPENCOUNCIL_VOTING_DURATION` | `604800` | Voting duration in seconds (7 days) |
 
-**Recommended workflow:**
-1. Lint after every contract change
-2. Run direct tests frequently during development
-3. Run integration tests before deployment to verify consensus behavior
+Set these values before deploying if the council requires different initial settings.
 
-For AI coding agents (Claude Code, Cursor, etc.), the linter and direct tests provide the fast feedback loop needed for iterative development without requiring a running Studio instance.
+## Proposal governance snapshots
 
-## Community
-- **[Discord](https://discord.gg/8Jm4v89VAu)**: Discussions, support, and announcements
-- **[Telegram](https://t.me/genlayer)**: Informal chats and quick updates
+When a proposal is submitted, OpenCouncil stores the current rules text, rules version, quorum, approval threshold, and voting duration with that proposal. Assessment uses the saved rules snapshot. The voting deadline and final decision use the saved duration and thresholds. Later council setting changes therefore apply to new proposals, not proposals already submitted.
 
-## Documentation
-For detailed information, see our [documentation](https://docs.genlayer.com/).
+## Security and deployment note
 
-## License
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+The contract source and frontend must be deployed and configured consistently. Updating the Python source in this repository does not upgrade an already deployed contract. A deployment using the updated storage schema requires a compatible new deployment or an explicitly supported migration/upgrade process.
