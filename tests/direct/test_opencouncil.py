@@ -1,5 +1,11 @@
 def test_submit_proposal(direct_vm, direct_deploy, direct_alice):
-    contract = direct_deploy("contracts/opencouncil.py")
+    contract = direct_deploy(
+        "contracts/opencouncil.py",
+        "Proposals must benefit the community and be transparent.",
+        2,
+        60,
+        3600,
+    )
     direct_vm.sender = direct_alice
 
     proposal_id = contract.submit_proposal(
@@ -17,3 +23,8 @@ def test_submit_proposal(direct_vm, direct_deploy, direct_alice):
     assert proposal.status == "submitted"
     assert proposal.yes_votes == 0
     assert proposal.no_votes == 0
+    assert proposal.rules_snapshot == "Proposals must benefit the community and be transparent."
+    assert int(proposal.rules_version) == 1
+    assert int(proposal.quorum_snapshot) == 2
+    assert int(proposal.approval_threshold_snapshot) == 60
+    assert int(proposal.voting_duration_snapshot) == 3600
