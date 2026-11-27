@@ -107,6 +107,10 @@ export default function HomePage() {
   const [voteMessage, setVoteMessage] = useState("");
   const [voteError, setVoteError] = useState("");
 
+  const [finalizingId, setFinalizingId] = useState<string | null>(null);
+  const [finalizeMessage, setFinalizeMessage] = useState("");
+  const [finalizeError, setFinalizeError] = useState("");
+
   const tabs = ["Overview", "Proposals", "Governance Rules", "History"];
 
   async function refreshContractData() {
@@ -301,6 +305,43 @@ export default function HomePage() {
       );
     } finally {
       setVotingId(null);
+    }
+  }
+
+  async function handleFinalizeProposal(proposal: any) {
+    const proposalId = getProposalId(proposal);
+    setFinalizeError("");
+    setFinalizeMessage("");
+
+    if (!proposalId) {
+      setFinalizeError("This proposal has no readable ID. Finalization cannot proceed.");
+      return;
+    }
+    if (!wallet.isConnected || !address) {
+      setFinalizeError("Connect your wallet before finalizing.");
+      return;
+    }
+    if (!wallet.isOnCorrectNetwork) {
+      setFinalizeError("Switch your wallet to GenLayer Studio before finalizing.");
+      return;
+    }
+    if (String(proposal.status || "").toLowerCase() !== "open") {
+      setFinalizeError("This proposal is not awaiting finalization.");
+      return;
+    }
+
+    try {
+      setFinalizingId(proposalId);
+      setFinalizeMessage("Submitting finalization to GenLayer. Please wait...");
+      const contract = new OpenCouncil(address);
+      const result = await contract.finalizeProposal(proposalId);
+      await refreshContractData();
+      setFinalizeMessage("Proposal finalized successfully" + (typeof result === "string" ? ": " + formatStatus(result) : "."));
+    } catch (err: any) {
+      setFinalizeMessage("");
+      setFinalizeError(err?.message || "Proposal finalization failed. The voting period may not have ended yet.");
+    } finally {
+      setFinalizingId(null);
     }
   }
 
@@ -707,6 +748,22 @@ export default function HomePage() {
                         )}
 
                         {proposalId && status === "open" && (
+                          <div className="mt-4 border-t border-white/10 pt-4">
+                            <button
+                              type="button"
+                              onClick={() => handleFinalizeProposal(proposal)}
+                              disabled={finalizingId !== null || !wallet.isConnected || !wallet.isOnCorrectNetwork}
+                              className="rounded-lg border border-accent px-4 py-2 text-sm font-semibold text-accent transition hover:bg-accent/10 disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                              {finalizingId === proposalId ? "Finalizing on GenLayer..." : "Finalize Proposal"}
+                            </button>
+                            <p className="mt-2 text-xs text-muted-foreground">
+                              Finalization is available after the voting deadline; the contract verifies the deadline and applies this proposal's saved quorum and approval threshold.
+                            </p>
+                          </div>
+                        )}
+
+                        {proposalId && status === "open" && (
                           <div className="mt-5 border-t border-white/10 pt-4">
                             <div className="mb-3 flex items-center gap-2">
                               <Vote size={17} className="text-accent" />
@@ -800,6 +857,18 @@ export default function HomePage() {
               {voteError && (
                 <p className="mt-4 rounded-lg bg-red-500/10 p-3 text-sm text-red-400">
                   {voteError}
+                </p>
+              )}
+
+              {finalizeMessage && (
+                <p className="mt-4 rounded-lg bg-green-500/10 p-3 text-sm text-green-400">
+                  {finalizeMessage}
+                </p>
+              )}
+
+              {finalizeError && (
+                <p className="mt-4 rounded-lg bg-red-500/10 p-3 text-sm text-red-400">
+                  {finalizeError}
                 </p>
               )}
             </div>
